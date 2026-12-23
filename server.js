@@ -117,6 +117,7 @@ function join(ws, m) {
   const nick = cleanNick(m.nick);
   if (!nick) return send(ws, { t: 'error', code: 'nick' });
 
+  const visit = /^[a-f0-9]{16}$/.test(m.visit) ? m.visit : null; // segredo de cada aba, nunca vai pros outros
   let code, room;
   if (m.create) {
     code = newCode();
@@ -126,7 +127,7 @@ function join(ws, m) {
     code = str(m.room, 6).toUpperCase();
     room = rooms.get(code);
     if (!room) return send(ws, { t: 'error', code: 'missing' });
-    if (room.peers.size >= MAX_PEOPLE) return send(ws, { t: 'error', code: 'full' });
+    if (room.peers.size >= MAX_PEOPLE && ![...room.peers.values()].some((p) => visit && p.visit === visit)) return send(ws, { t: 'error', code: 'full' });
     if (room.pass) {
       const now = Date.now();
       if (now > room.failReset) { room.fails = 0; room.failReset = now + 60000; }
@@ -137,13 +138,17 @@ function join(ws, m) {
       }
     }
   }
+  // A mesma aba voltou (celular saiu do navegador): tira a conexão antiga, que ficou parada.
+  const ghost = visit && [...room.peers.values()].find((p) => p.visit === visit);
+  const wasOwner = ghost && room.owner === ghost.id;
+  if (ghost) { leave(ghost); ghost.ws.peer = null; ghost.ws.close(4001, 'aberta de novo'); }
   clearTimeout(room.timer);
 
   const finalNick = freeNick(room, nick);
 
-  const peer = { id: crypto.randomUUID(), nick: finalNick, ws, room, media: { mic: false, micId: null, cam: null, screen: null } };
+  const peer = { id: crypto.randomUUID(), nick: finalNick, ws, room, visit, media: { mic: false, micId: null, cam: null, screen: null } };
   ws.peer = peer;
-  if (!room.peers.size) room.owner = peer.id;
+  if (!room.peers.size || wasOwner) room.owner = peer.id;
   send(ws, {
     t: 'joined', owner: room.owner, id: peer.id, nick: finalNick, room: code, locked: !!room.pass, iceServers,
     peers: [...room.peers.values()].map(publicPeer), chat: room.chat, strokes: [...room.strokes.values()],
@@ -151,6 +156,7 @@ function join(ws, m) {
   room.peers.set(peer.id, peer);
   visitors.delete(m.visit);
   broadcast(room, { t: 'peer-joined', peer: publicPeer(peer) }, peer);
+  if (wasOwner) broadcast(room, { t: 'owner', id: peer.id }, peer);
 }
 
 function leave(peer) {
@@ -247,6 +253,7 @@ wss.on('connection', (ws) => {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
+    if (m.t === 'ping') return send(ws, { t: 'pong' });
     if (ws.peer) handle(ws.peer, m);
     else if (m.t === 'join') join(ws, m);
   });

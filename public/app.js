@@ -27,7 +27,12 @@ async function copy(text, done) {
 /* ================= entrada ================= */
 let pending = null; // { create, pass } ou { room, locked }
 
-const visitId = Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');
+const tab = {
+  get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* sem armazenamento */ } },
+};
+const visitId = tab.get('yce-aba') || Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');
+tab.set('yce-aba', visitId);
 async function refreshOnline() {
   if ($('home').hidden) return;
   try {
@@ -47,7 +52,8 @@ function askNick(next) {
   pending = next;
   // Quem já escolheu apelido entra direto (sala trancada ainda pede a senha).
   const saved = (store.get('yce-nick') || '').trim();
-  if (saved && !next.rename && !next.locked) return enter(saved, next.create ? next.pass : '');
+  const known = next.room && tab.get('yce-senha-' + next.room);
+  if (saved && !next.rename && (!next.locked || known)) return enter(saved, next.create ? next.pass : known || '');
   $('nickSub').textContent = next.create ? 'É assim que você vai aparecer na sala nova.' : `É assim que você vai aparecer na sala ${next.room}.`;
   $('passWrap').hidden = !next.locked;
   $('nickError').textContent = '';
@@ -115,8 +121,9 @@ function connect() {
   ws = sock;
   sock.onopen = () => send({ t: 'join', ...session, visit: visitId });
   sock.onmessage = (e) => { if (ws === sock) onMessage(JSON.parse(e.data)); };
-  sock.onclose = () => {
+  sock.onclose = (e) => {
     if (ws !== sock) return;
+    if (e.code === 4001 && me) { leaveRoom(); $('homeError').textContent = 'Você abriu essa sala em outra aba.'; return; }
     if (!me) { enterFailed('Não deu pra conectar. Tente de novo.'); return; }
     toast('A conexão caiu. Reconectando…');
     setTimeout(() => { if (ws === sock) connect(); }, Math.min(8000, 1000 * 2 ** retry++));
@@ -127,11 +134,12 @@ function drop() { const s = ws; ws = null; if (s) s.close(); }
 function onMessage(m) {
   const p = peers.get(m.id || m.from);
   switch (m.t) {
+    case 'pong': clearTimeout(pongTimer); break;
     case 'error':
       drop();
       if (me) { leaveRoom(); $('homeError').textContent = ERRORS[m.code] || 'Não deu pra voltar pra sala.'; } else {
         enterFailed(ERRORS[m.code] || 'Não deu pra entrar.');
-        if (m.code === 'pass') { $('joinPass').focus(); $('joinPass').select(); }
+        if (m.code === 'pass' && !$('nickDialog').open && session.room) { tab.set('yce-senha-' + session.room, ''); askNick({ room: session.room, locked: true }); $('nickError').textContent = ERRORS.pass; } else if (m.code === 'pass') { $('joinPass').focus(); $('joinPass').select(); }
       }
       break;
     case 'joined': onJoined(m); break;
@@ -162,6 +170,8 @@ function onJoined(m) {
   retry = 0;
   iceServers = m.iceServers;
   session = { room: m.room, pass: session.pass, nick: session.nick };
+  if (m.locked) tab.set('yce-senha-' + m.room, session.pass);
+  keepAwake();
   for (const p of [...peers.values()]) removePeer(p);
   if (first) {
     $('nickDialog').close();
@@ -193,6 +203,8 @@ function leaveRoom() {
   for (const k of ['mic', 'cam', 'screen']) { local[k]?.getTracks().forEach((t) => t.stop()); local[k] = null; }
   local.micOn = false;
   me = null; focus = null; pending = null;
+  clearTimeout(pongTimer);
+  wakeLock?.release().catch(() => {}); wakeLock = null;
   for (const t of tiles.values()) t.root.remove();
   tiles.clear();
   meters.clear();
@@ -203,6 +215,35 @@ function leaveRoom() {
   refreshOnline();
 }
 $('bExit').onclick = leaveRoom;
+
+/* ================= sair e voltar pro navegador (celular) ================= */
+let pongTimer, wakeLock;
+// O celular congela a página quando você sai. Ao voltar, confere a conexão e reconecta na hora se ela caiu.
+function comeBack() {
+  if (!me || document.hidden) return;
+  keepAwake();
+  for (const v of document.querySelectorAll('video, audio')) if (v.srcObject && v.paused) start(v);
+  if (!ws || ws.readyState !== 1) { if (!ws || ws.readyState !== 0) connect(); return; }
+  send({ t: 'ping' });
+  clearTimeout(pongTimer);
+  pongTimer = setTimeout(() => { if (me) connect(); }, 2500);
+}
+document.addEventListener('visibilitychange', comeBack);
+addEventListener('pageshow', comeBack);
+addEventListener('online', comeBack);
+// Não deixa o celular apagar a tela sozinho enquanto está na sala.
+async function keepAwake() {
+  try { if (!wakeLock || wakeLock.released) wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* sem suporte */ }
+}
+// Janelinha que continua por cima dos outros aplicativos.
+const canFloat = (v) => (document.pictureInPictureEnabled && !!v.requestPictureInPicture) || !!v.webkitSupportsPresentationMode?.('picture-in-picture');
+async function floatVideo(v) {
+  try {
+    if (document.pictureInPictureElement === v) await document.exitPictureInPicture();
+    else if (document.pictureInPictureEnabled && v.requestPictureInPicture) await v.requestPictureInPicture();
+    else v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+  } catch { toast('Este navegador não abriu a janelinha. No iPhone, tente pelo Safari.'); }
+}
 const copyLink = () => copy(`${location.origin}/sala/${session.room}`, 'Link da sala copiado');
 $('copyCode').onclick = copyLink;
 $('invite').onclick = copyLink;
@@ -452,6 +493,19 @@ function makeTile(d) {
     else if (root.requestFullscreen) root.requestFullscreen();
     else video.webkitEnterFullscreen?.();
   };
+  if (!d.self && canFloat(video)) {
+    video.setAttribute('autopictureinpicture', '');
+    const pip = el('button', 'pip');
+    pip.append(icon('pip'));
+    pip.title = 'Janela flutuante';
+    pip.setAttribute('aria-label', 'Janela flutuante');
+    pip.onclick = () => floatVideo(video);
+    acts.append(pip);
+    if (d.kind === 'screen' && (iOS || android) && !store.get('yce-dica-janela')) {
+      store.set('yce-dica-janela', '1');
+      setTimeout(() => toast('Vai sair do navegador? Toque no botão de janelinha em cima da tela antes.'), 4500);
+    }
+  }
   acts.append(zoom, full);
   const mirror = el('div', 'selfnote');
   mirror.append(icon('screen'), el('b', '', 'Sua tela está ao vivo'), el('span', '', 'A galera está vendo. Aqui ela fica escondida pra não virar espelho.'));

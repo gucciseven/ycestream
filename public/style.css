@@ -160,7 +160,7 @@ dialog label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 
 .acts button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 9px; background: #060607cc; }
 .acts button:hover { background: var(--a); }
 .acts input { width: 96px; accent-color: var(--lilac); }
-.strip .acts input, .strip .acts .fs { display: none; }
+.strip .acts input, .strip .acts .fs, .strip .acts .pip { display: none; }
 /* lousa: barra embaixo, sem cobrir o desenho */
 .board { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 8px; }
 .boarding .frame { aspect-ratio: auto; width: 100%; height: 100%; max-width: none; display: flex; flex-direction: column; background: none; }
