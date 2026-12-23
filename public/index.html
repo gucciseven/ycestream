@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YceStream</title>
+<meta name="description" content="Salas da Black Yce pra compartilhar tela, falar por voz e desenhar junto, direto no navegador.">
+<meta name="theme-color" content="#0a0f1d">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M9 9v2a3 3 0 0 0 5 2.200M15 10V6a3 3 0 0 0-5.800-1M5 11a7 7 0 0 0 11 5.700M19 11a7 7 0 0 1-.6 2.800M12 18v3M4 4l16 16"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 11 6-4v10l-6-4"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 13V8M9.500 10 12 7.500l2.500 2.500"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><path d="m4 20 1-5L16 4l4 4L9 19zM13.500 6.500l4 4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+  <symbol id="i-exit" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></symbol>
+  <symbol id="i-enter" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l4 4-4 4M14 12H4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11" rx="1"/><path d="M3 20h4M10 20h4M17 20h4"/></symbol>
+  <symbol id="i-erase" viewBox="0 0 24 24"><path d="m4 15 9-10 7 6-8 9H8zM9 10l7 6"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-5 16-3-7z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.500"/><path d="m5 18 5-5 3 3 3-3 4 4"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 7l4.500 4L12 5l4.500 6L21 7l-2 11H5z" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6zM9 12l2 2 4-4"/></symbol>
+</svg>
+
+<!-- Página inicial -->
+<main id="home" class="home">
+  <svg class="mark" viewBox="0 0 1000 560" aria-hidden="true">
+    <g transform="rotate(-10 500 280)" fill="none" stroke="currentColor" stroke-width="92" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M70 90 190 270 310 90M190 270V450"/>
+      <path d="M640 150C590 70 400 70 400 270s190 200 240 120"/>
+      <path d="M930 90H750v360h180M750 270h150"/>
+      <path d="M130 555C380 500 640 590 900 525" stroke-width="20"/>
+    </g>
+  </svg>
+  <header class="top">
+    <span class="brand"><img src="/logo.svg" alt="" width="40" height="40">YceStream</span>
+    <button id="shareSite" class="greenbtn"><svg class="i"><use href="#i-link"/></svg>Chamar a galera</button>
+  </header>
+  <div class="hero">
+    <div class="pitch">
+      <h1>A sala da Black&nbsp;Yce pra <span>ver tela e trocar ideia</span> junto.</h1>
+      <p>Abra uma sala e mande o link: a galera entra pelo navegador. Passe sua tela ou câmera, <b>fale por voz</b>, rabisque na <b>lousa da sala</b> e use o chat. Sem instalar nada e sem criar conta.</p>
+      <p class="online"><i></i><b id="online">0</b> <span id="onlineText">pessoas online agora</span></p>
+      <ul class="chips">
+        <li><svg class="i"><use href="#i-check"/></svg>Direto no navegador</li>
+        <li><svg class="i"><use href="#i-mic"/></svg>Conversa por voz</li>
+        <li><svg class="i"><use href="#i-board"/></svg>Lousa em grupo</li>
+        <li><svg class="i"><use href="#i-sound"/></svg>Tela com som</li>
+        <li class="g"><svg class="i"><use href="#i-shield"/></svg>Criptografado</li>
+      </ul>
+    </div>
+    <section class="panel" aria-label="Entrar em uma sala">
+      <form id="createForm">
+        <h2>Criar uma sala</h2>
+        <p class="sub">Você cria e já recebe um link pra mandar pra galera.</p>
+        <label class="lockrow">
+          <span class="ico"><svg class="i"><use href="#i-lock"/></svg></span>
+          <span class="txt"><b>Trancar a sala</b><small>Só entra quem souber a senha</small></span>
+          <input id="lock" type="checkbox" role="switch">
+        </label>
+        <input id="newPass" class="field" type="text" maxlength="60" placeholder="Escolha a senha da sala" aria-label="Senha da sala" autocomplete="off" hidden>
+        <button class="btn primary"><svg class="i"><use href="#i-screen"/></svg>Criar sala</button>
+      </form>
+      <p class="secure"><svg class="i"><use href="#i-shield"/></svg><span>Tela, câmera e voz vão <b>criptografadas</b> entre vocês.</span></p>
+      <form id="joinForm">
+        <input id="code" class="field code" maxlength="200" placeholder="Código da sala (ex.: YCE234)" aria-label="Código ou link da sala" autocomplete="off" spellcheck="false">
+        <p id="homeError" class="error" role="alert"></p>
+        <button class="btn"><svg class="i"><use href="#i-enter"/></svg>Entrar na sala</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<!-- Janela do apelido -->
+<dialog id="nickDialog" aria-labelledby="nickTitle">
+  <form id="nickForm">
+    <button type="button" class="x" id="nickClose" aria-label="Fechar"><svg class="i"><use href="#i-close"/></svg></button>
+    <h2 id="nickTitle">Qual é o seu apelido?</h2>
+    <p class="sub" id="nickSub"></p>
+    <label for="nick">Apelido</label>
+    <input id="nick" class="field" maxlength="20" placeholder="Como a galera te chama" autocomplete="nickname">
+    <div id="passWrap" hidden>
+      <label for="joinPass">Senha da sala</label>
+      <input id="joinPass" class="field" type="text" maxlength="60" autocomplete="off">
+    </div>
+    <p id="nickError" class="error" role="alert"></p>
+    <button class="btn primary" id="nickGo"><svg class="i"><use href="#i-enter"/></svg>Entrar</button>
+  </form>
+</dialog>
+
+<!-- Sala -->
+<main id="room" class="room" hidden>
+  <header class="roomtop">
+    <button id="copyCode" class="codebtn" title="Copiar link da sala"><svg class="i" id="roomLock"><use href="#i-lock"/></svg><b id="roomCode"></b></button>
+    <button id="meBtn" class="mebtn" title="Trocar apelido"><span class="ava"><i id="meLetter"></i><svg class="i"><use href="#i-board"/></svg></span><b id="meNick"></b></button>
+    <span id="conn" class="conn" data-q="0"><span class="bars"><i></i><i></i><i></i><i></i></span><span id="connText">Conexão</span></span>
+    <span class="gap"></span>
+    <button id="bBoard" class="topbtn" aria-pressed="false" aria-label="Lousa"><svg class="i"><use href="#i-board"/></svg><span>Lousa</span></button>
+    <button id="invite" class="topbtn" aria-label="Copiar convite"><svg class="i"><use href="#i-link"/></svg><span>Copiar convite</span></button>
+    <div class="menuwrap">
+      <button id="bMore" class="topbtn" aria-label="Mais opções" aria-expanded="false"><svg class="i"><use href="#i-more"/></svg></button>
+      <div id="menu" class="menu" hidden>
+        <button id="mNick"><svg class="i"><use href="#i-board"/></svg>Trocar apelido</button>
+        <button id="mChat"><svg class="i"><use href="#i-chat"/></svg><span>Esconder chat</span></button>
+        <button id="mFull"><svg class="i"><use href="#i-full"/></svg>Tela cheia</button>
+        <button id="mExit" class="red"><svg class="i"><use href="#i-exit"/></svg>Sair da sala</button>
+      </div>
+    </div>
+  </header>
+  <div class="body">
+    <div class="center" id="center">
+      <div class="fit"><div class="frame" id="frame">
+        <div id="stage" class="stage">
+          <div id="welcome" class="welcome">
+            <svg class="i"><use href="#i-monitor"/></svg>
+            <h2 id="hello"></h2>
+            <p>Abra sua <b>câmera</b> ou compartilhe sua <b>tela</b> na barra de baixo.</p>
+          </div>
+          <div id="board" class="board" hidden>
+            <div class="tools" role="toolbar" aria-label="Ferramentas da lousa">
+              <span id="colors" class="colors"></span>
+              <button id="erase" class="tool" aria-pressed="false" title="Borracha" aria-label="Borracha"><svg class="i"><use href="#i-erase"/></svg></button>
+              <input id="size" type="range" min="2" max="30" value="6" aria-label="Espessura do traço">
+              <button id="undo" class="tool" title="Desfazer meu último traço" aria-label="Desfazer meu último traço"><svg class="i"><use href="#i-undo"/></svg></button>
+              <button id="clear" class="tool text">Limpar tudo</button>
+            </div>
+            <div class="paper"><canvas id="canvas" width="1600" height="900" aria-label="Lousa da sala"></canvas></div>
+          </div>
+        </div>
+        <button id="soundHelp" class="soundhelp"><svg class="i"><use href="#i-sound"/></svg>Sua tela está sem áudio?</button>
+        <nav class="bar" aria-label="Controles da sala">
+          <button id="bScreen" class="ctl main" aria-pressed="false" aria-label="Compartilhar tela"><svg class="i"><use href="#i-screen"/></svg><span>Compartilhar tela</span></button>
+          <button id="bCam" class="ctl" aria-pressed="false" aria-label="Abrir câmera"><svg class="i"><use href="#i-cam"/></svg><span>Abrir câmera</span></button>
+          <button id="bMic" class="ctl" aria-pressed="false" aria-label="Áudio"><svg class="i"><use href="#i-mic-off"/></svg><span>Áudio</span></button>
+          <span class="sep"></span>
+          <button id="bExit" class="ctl exit" title="Sair da sala" aria-label="Sair da sala"><svg class="i"><use href="#i-exit"/></svg></button>
+        </nav>
+      </div></div>
+      <div id="strip" class="strip"></div>
+    </div>
+    <aside id="side" class="side" aria-label="Pessoas e chat">
+      <h2>Na sala (<span id="count">1</span>)</h2>
+      <ul id="people" class="people"></ul>
+      <h2 class="line">Chat</h2>
+      <div id="log" class="log" role="log" tabindex="0"></div>
+      <form id="chatForm" class="chatform">
+        <input id="chatText" class="field" maxlength="1000" placeholder="Mensagem" aria-label="Mensagem" autocomplete="off">
+        <button type="button" id="imgBtn" class="btn sq" title="Enviar imagem" aria-label="Enviar imagem"><svg class="i"><use href="#i-image"/></svg></button>
+        <button class="btn primary sq" aria-label="Enviar"><svg class="i"><use href="#i-send"/></svg></button>
+        <input id="imgFile" type="file" accept="image/*" hidden>
+      </form>
+    </aside>
+  </div>
+</main>
+
+<dialog id="soundDialog" aria-labelledby="soundTitle">
+  <form method="dialog">
+    <h2 id="soundTitle">Como passar a tela com som</h2>
+    <ul class="help">
+      <li><b>Vídeo ou música no navegador:</b> escolha a opção de guia e deixe ligado o áudio da guia.</li>
+      <li><b>Jogo ou programa no Windows:</b> escolha a tela inteira e ligue o áudio do sistema.</li>
+      <li><b>Só uma janela:</b> muitos navegadores não mandam o som. Prefira guia ou tela inteira.</li>
+      <li><b>Navegador:</b> use Chrome ou Edge no computador. O Firefox não manda o som da tela.</li>
+    </ul>
+    <p class="sub">Se já está compartilhando, pare e comece de novo pra escolher o som.</p>
+    <button class="btn primary">Entendi</button>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<div id="audios" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>
