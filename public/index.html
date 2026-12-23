@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YceStream</title>
 <meta name="description" content="Salas da Black Yce pra compartilhar tela, falar por voz e desenhar junto, direto no navegador.">
-<meta name="theme-color" content="#0a0f1d">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
+<link rel="preload" href="/app.js" as="script">
 </head>
 <body>
 <svg class="defs" aria-hidden="true">
@@ -217,6 +218,6 @@
 
 <div id="toast" class="toast" role="status"></div>
 <div id="audios" hidden></div>
-<script src="/app.js"></script>
+<script src="/app.js" defer></script>
 </body>
 </html>

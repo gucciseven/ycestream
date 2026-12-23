@@ -353,7 +353,7 @@ function wanted() {
   for (const p of peers.values()) add(p.id, p.nick, p.media, (k) => p.in?.[k], false, p.failed);
   return list;
 }
-const COLORS = ['#0d9488', '#6366f1', '#be185d', '#b45309', '#0369a1', '#7e22ce', '#15803d', '#b91c1c'];
+const COLORS = ['#7dd3fc', '#ffffff', '#38bdf8', '#bae6fd', '#0ea5e9', '#cbd5e1', '#67e8f9', '#93c5fd'];
 const colorOf = (nick) => COLORS[[...nick].reduce((n, c) => (n * 31 + c.codePointAt(0)) >>> 0, 7) % COLORS.length];
 const letter = (nick) => [...nick][0].toUpperCase();
 function bars(id) { const b = el('span', 'bars'); b.dataset.bars = id; for (let i = 0; i < 4; i++) b.append(el('i')); return b; }
@@ -414,7 +414,14 @@ function makeTile(d) {
   root.append(video, avatar, name, acts);
   return { root, video, avatar, label, mic, zoom, full };
 }
+// Junta vários pedidos de redesenho em um só por quadro.
+let drawing = false;
 function layout() {
+  if (drawing) return;
+  drawing = true;
+  setTimeout(() => { drawing = false; draw(); }, 0);
+}
+function draw() {
   if (!me) return;
   const list = wanted();
   const keys = new Set(list.map((d) => d.key));

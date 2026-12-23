@@ -3,6 +3,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
@@ -25,6 +26,17 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml',
 };
+// Lê e comprime tudo uma vez, ao ligar.
+const files = new Map();
+for (const name of fs.readdirSync(PUBLIC)) {
+  const type = TYPES[path.extname(name)];
+  if (!type) continue;
+  const raw = fs.readFileSync(path.join(PUBLIC, name));
+  files.set('/' + name, {
+    raw, type, br: zlib.brotliCompressSync(raw), gz: zlib.gzipSync(raw),
+    etag: `W/"${crypto.createHash('sha1').update(raw).digest('hex').slice(0, 16)}"`,
+  });
+}
 const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -51,16 +63,14 @@ const server = http.createServer((req, res) => {
     return json(res, room ? { exists: true, locked: !!room.pass, full: room.peers.size >= MAX_PEOPLE } : { exists: false });
   }
 
-  const notFound = () => res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end('Página não encontrada');
-  const file = url === '/' || /^\/sala\/[^/]+$/.test(url) ? '/index.html' : url;
-  const full = path.join(PUBLIC, path.normalize(file));
-  if (!full.startsWith(PUBLIC + path.sep) || full.includes('\0')) return notFound();
-  fs.readFile(full, (err, data) => {
-    if (err) return notFound();
-    res.writeHead(200, {
-      ...HEADERS, 'Content-Type': TYPES[path.extname(full)] || 'application/octet-stream', 'Cache-Control': 'no-cache',
-    }).end(data);
-  });
+  const f = files.get(url === '/' || /^\/sala\/[^/]+$/.test(url) ? '/index.html' : url);
+  if (!f) { res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' }).end('Página não encontrada'); return; }
+  const base = { ...HEADERS, 'Content-Type': f.type, ETag: f.etag, 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding' };
+  if ((req.headers['if-none-match'] || '').includes(f.etag.slice(3, -1))) { res.writeHead(304, base).end(); return; }
+  const accept = req.headers['accept-encoding'] || '';
+  if (/\bbr\b/.test(accept)) res.writeHead(200, { ...base, 'Content-Encoding': 'br' }).end(f.br);
+  else if (/\bgzip\b/.test(accept)) res.writeHead(200, { ...base, 'Content-Encoding': 'gzip' }).end(f.gz);
+  else res.writeHead(200, base).end(f.raw);
 });
 
 /* ---------- salas ---------- */
