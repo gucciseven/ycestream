@@ -432,7 +432,7 @@ function makeTile(d) {
   const mic = el('div'); mic.append(icon('mic-off')); mic.style.display = 'flex';
   name.append(mic, label);
   const acts = el('div', 'acts');
-  if (d.kind === 'screen' && !d.self) {
+  if (d.kind === 'screen' && !d.self && !iOS) { // no iPhone o volume é só pelos botões do aparelho
     const vol = el('input');
     Object.assign(vol, { type: 'range', min: 0, max: 1, step: 0.05 });
     vol.value = 1;
@@ -493,7 +493,7 @@ function draw() {
     const src = tunnel ? null : d.stream || null;
     t.mirror.hidden = !tunnel;
     if (t.video.srcObject !== src) t.video.srcObject = src;
-    if (src && t.video.paused) t.video.play().catch((err) => { if (err.name === 'NotAllowedError') toast('Clique na página pra liberar o som'); });
+    if (src && t.video.paused) start(t.video);
     t.video.hidden = !src;
     t.avatar.hidden = !!src || d.kind === 'screen';
     t.full.hidden = !src;
@@ -506,7 +506,7 @@ function draw() {
   }
   for (const p of peers.values()) {
     const s = (p.media.mic && p.in?.mic) || null;
-    if (p.audio.srcObject !== s) { p.audio.srcObject = s; if (s) p.audio.play().catch((err) => { if (err.name === 'NotAllowedError') toast('Clique na página pra liberar o som'); }); }
+    if (p.audio.srcObject !== s) { p.audio.srcObject = s; if (s) start(p.audio); }
     meter(p.id, p.media.mic ? s : null);
   }
   meter(me.id, local.micOn ? local.mic : null);
@@ -521,7 +521,31 @@ function draw() {
   $('bScreen').setAttribute('aria-label', $('bScreen').textContent);
 }
 addEventListener('resize', layout);
-document.addEventListener('click', () => { for (const m of document.querySelectorAll('video, audio')) if (m.srcObject && m.paused) m.play().catch(() => {}); });
+// Celular costuma bloquear som sem toque. A imagem começa muda na hora e o som entra no primeiro toque.
+function start(media) {
+  media.play().catch((err) => {
+    if (err.name !== 'NotAllowedError') return;
+    $('unlock').hidden = false;
+    if (media.tagName === 'VIDEO' && !media.muted) { media.muted = true; media.dataset.waiting = '1'; media.play().catch(() => {}); }
+  });
+}
+document.addEventListener('click', () => {
+  $('unlock').hidden = true;
+  if (actx && actx.state !== 'running') actx.resume().catch(() => {});
+  for (const m of document.querySelectorAll('video, audio')) {
+    if (!m.srcObject) continue;
+    if (m.dataset.waiting) { delete m.dataset.waiting; m.muted = false; }
+    if (m.paused) start(m);
+  }
+});
+// iPhones antigos não têm janela nativa: mostra a mesma janela de um jeito simples.
+for (const d of document.querySelectorAll('dialog')) {
+  if (d.showModal) continue;
+  d.classList.add('old');
+  d.showModal = () => { d.open = true; d.setAttribute('open', ''); };
+  d.close = () => { d.open = false; d.removeAttribute('open'); d.dispatchEvent(new Event('close')); };
+  d.querySelector('form[method=dialog]')?.addEventListener('submit', (e) => { e.preventDefault(); d.close(); });
+}
 
 /* contorno verde em quem está falando */
 const meters = new Map();

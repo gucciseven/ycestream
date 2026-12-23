@@ -13,7 +13,7 @@ button { cursor: pointer; }
 .i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Página inicial */
-.home { position: relative; min-height: 100dvh; overflow: hidden; padding: 26px max(24px, calc(50vw - 518px)) 48px;
+.home { position: relative; min-height: 100vh; min-height: 100dvh; overflow: hidden; padding: 26px max(24px, calc(50vw - 518px)) 48px;
   background: radial-gradient(900px 480px at 85% 0, #06283a 0, transparent 70%), var(--bg); }
 .mark { overflow: visible; position: absolute; left: 50%; top: 10px; width: 1080px; transform: translateX(-52%); color: #101112; pointer-events: none; }
 .top, .hero, .info, .foot { position: relative; }
@@ -84,7 +84,7 @@ dialog label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 
 .x:hover { background: var(--slate); }
 
 /* Sala */
-.room { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); background: #0d0e0e; }
+.room { height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); background: #0d0e0e; }
 .roomtop { display: flex; align-items: center; gap: 10px; padding: 11px 16px; background: #151617; border-bottom: 1px solid #222426; }
 .gap { flex: 1; }
 .codebtn, .topbtn, .mebtn { display: flex; align-items: center; gap: 8px; height: 36px; border: 0; border-radius: 9px; padding: 0 14px; font-weight: 700; font-size: 14.5px; background: #202224; }
@@ -116,7 +116,7 @@ dialog label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 
 .body { display: flex; min-height: 0; }
 .center { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; }
 .fit { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
-.frame { position: relative; width: min(100cqw, 177.78cqh, 1500px); aspect-ratio: 16/9; border: 1px solid #222426; border-radius: 14px; background: #000; overflow: hidden; }
+.frame { position: relative; width: 100%; width: min(100cqw, 177.78cqh, 1500px); aspect-ratio: 16/9; border: 1px solid #222426; border-radius: 14px; background: #000; overflow: hidden; }
 .stage { width: 100%; height: 100%; display: grid; gap: 6px; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
 .welcome { display: grid; align-content: center; justify-items: center; gap: 6px; padding: 16px 16px 60px; text-align: center; color: #9da6af; font-size: 14.5px; }
 .welcome .i { width: 60px; height: 60px; stroke-width: 1.500; margin-bottom: 10px; }
@@ -246,3 +246,7 @@ dialog label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 
 .strip .selfnote { padding: 0 0 22px; }
 .strip .selfnote b, .strip .selfnote span { display: none; }
 .strip .selfnote .i { width: 28px; height: 28px; margin: 0; }
+.unlock { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 9px; padding: 12px 20px; border: 0; border-radius: 99px; background: #7dd3fc; color: #000; font-weight: 700; white-space: nowrap; box-shadow: 0 10px 30px #000a; }
+dialog.old:not([open]) { display: none; }
+dialog.old[open] { display: block; position: fixed; left: 0; right: 0; top: 18vh; z-index: 10; box-shadow: 0 0 0 100vmax #000c; }
+@media (max-width: 860px) { .tile .acts button { width: 40px; height: 40px; } .strip .tile .acts button { width: 34px; height: 34px; } }
