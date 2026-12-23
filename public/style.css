@@ -15,8 +15,8 @@ button { cursor: pointer; }
 /* Página inicial */
 .home { position: relative; min-height: 100dvh; overflow: hidden; padding: 26px max(24px, calc(50vw - 518px)) 48px;
   background: radial-gradient(700px 420px at 100% 0, #2a1c4a 0, transparent 75%), radial-gradient(700px 480px at 0 0, #111d3c 0, transparent 75%), var(--bg); }
-.mark { overflow: visible; position: absolute; left: 50%; top: 10px; width: 1080px; transform: translateX(-52%); color: #161d2d; pointer-events: none; }
-.top, .hero { position: relative; }
+.mark { overflow: visible; position: fixed; left: 50%; top: 10px; width: 1080px; transform: translateX(-52%); color: #161d2d; pointer-events: none; }
+.top, .hero, .info, .foot { position: relative; }
 .top { display: flex; justify-content: space-between; align-items: center; }
 .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 18px; }
 .greenbtn { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 10px; border: 1px solid #22694b; background: #113328; color: var(--green); font-weight: 600; font-size: 14px; }
@@ -57,6 +57,22 @@ h2 { font-size: 16px; line-height: 1.4; }
 .secure .i { width: 17px; height: 17px; }
 .code:not(:placeholder-shown) { letter-spacing: .06em; }
 .error { color: var(--red); font-size: 14px; min-height: 20px; padding: 6px 0; line-height: 1.4; }
+
+/* Partes de baixo da página inicial */
+.info { margin-top: 96px; text-align: center; }
+.info > h2 { font-size: 25px; }
+.lead { color: var(--mute); font-size: 15px; margin-top: 4px; }
+.cards { list-style: none; padding: 0; margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; text-align: left; }
+.cards li { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: #161f30f5; }
+.cards .ico { width: 42px; height: 42px; }
+.cards .g .ico { background: #17382f; color: var(--green); }
+.num { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 9px; background: linear-gradient(135deg, var(--a), var(--b)); font-weight: 700; }
+.cards h3 { font-size: 16px; margin: 14px 0 5px; }
+.cards p { color: var(--mute); font-size: 14.5px; }
+.cards p b { color: #cfd7e6; }
+.tip { display: flex; gap: 12px; margin-top: 34px; padding: 16px 18px; border: 1px solid #5c4a17; border-radius: 14px; background: #1f1d18; color: #fbe08c; font-size: 14.5px; text-align: left; }
+.foot { margin-top: 56px; text-align: center; color: var(--mute); font-size: 13.5px; line-height: 1.9; }
+.foot b { color: var(--lilac); }
 
 /* Janela do apelido */
 dialog { margin: auto; width: min(420px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(#1c2638, #131b2b); color: var(--text); box-shadow: 0 30px 80px #000a; }
@@ -186,6 +202,8 @@ dialog label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 
 
 @media (max-width: 860px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 30px; margin-top: 32px; }
+  .info { margin-top: 64px; }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .roomtop { gap: 7px; padding: 9px 10px; }
   .topbtn, .codebtn { padding: 0 10px; }
   .topbtn span, .conn span:last-child, .mebtn b { display: none; }
