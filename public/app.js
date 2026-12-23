@@ -356,21 +356,27 @@ $('bCam').onclick = once(async () => {
   s.getVideoTracks()[0].onended = () => unpublish('cam');
   publish('cam', s);
 });
+const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const android = /Android/i.test(navigator.userAgent);
+const NO_SCREEN = iOS ? 'Pra passar a tela pelo iPhone, atualize pro iOS 27 ou mais novo e abra o site no Safari.'
+  : android ? 'Os navegadores do Android não deixam passar a tela. Dá pra abrir a câmera, ou usar um computador.'
+    : 'Este navegador não passa a tela. Abra o site no Chrome ou no Edge.';
 $('bScreen').onclick = once(async () => {
   if (local.screen) return unpublish('screen');
-  if (!navigator.mediaDevices?.getDisplayMedia) return toast('Celular não deixa o site passar a tela. Use um computador pra isso.');
+  if (!navigator.mediaDevices?.getDisplayMedia) return toast(NO_SCREEN);
   let s;
   try {
-    s = await navigator.mediaDevices.getDisplayMedia({
+    // No celular, pedido simples: as opções avançadas são só de computador.
+    s = await navigator.mediaDevices.getDisplayMedia(iOS || android ? { video: true, audio: true } : {
       video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 60 } },
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include',
     });
-  } catch (err) { if (err.name !== 'NotAllowedError') toast('Não deu pra compartilhar a tela. Tente de novo.'); return; }
+  } catch (err) { if (android) toast(NO_SCREEN); else if (err.name !== 'NotAllowedError') toast('Não deu pra compartilhar a tela. Tente de novo.'); return; }
   if (!me) return s.getTracks().forEach((t) => t.stop());
   const v = s.getVideoTracks()[0];
   v.contentHint = sharp ? 'detail' : 'motion';
   v.onended = () => unpublish('screen');
-  if (!s.getAudioTracks().length) toast('Compartilhando sem som. Pra ir com som, marque a opção de áudio ao escolher a tela.');
+  if (!s.getAudioTracks().length) toast(iOS ? 'Compartilhando sem o som do aparelho.' : 'Compartilhando sem som. Pra ir com som, marque a opção de áudio ao escolher a tela.');
   publish('screen', s);
 });
 
