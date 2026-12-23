@@ -43,7 +43,11 @@ $('shareSite').onclick = () => copy(location.origin, 'Link do site copiado');
 $('lock').onchange = () => { $('newPass').hidden = !$('lock').checked; if ($('lock').checked) $('newPass').focus(); };
 
 function askNick(next) {
+  if ($('nickGo').disabled) return; // já está entrando
   pending = next;
+  // Quem já escolheu apelido entra direto (sala trancada ainda pede a senha).
+  const saved = (store.get('yce-nick') || '').trim();
+  if (saved && !next.rename && !next.locked) return enter(saved, next.create ? next.pass : '');
   $('nickSub').textContent = next.create ? 'É assim que você vai aparecer na sala nova.' : `É assim que você vai aparecer na sala ${next.room}.`;
   $('passWrap').hidden = !next.locked;
   $('nickError').textContent = '';
@@ -74,18 +78,27 @@ async function openRoom(raw) {
 $('joinForm').onsubmit = (e) => { e.preventDefault(); openRoom($('code').value); };
 $('nickClose').onclick = () => $('nickDialog').close();
 $('nickDialog').addEventListener('close', () => { if (!me) pending = null; });
+function enter(nick, pass) {
+  $('nickGo').disabled = true;
+  $('nickError').textContent = $('homeError').textContent = '';
+  if (!$('nickDialog').open) toast(`Entrando como ${nick}…`);
+  session = { ...pending, nick, pass };
+  connect();
+}
+// Mostra o erro na janela do apelido ou, se ela não abriu, na página inicial.
+function enterFailed(text) {
+  $('nickGo').disabled = false;
+  if ($('nickDialog').open) $('nickError').textContent = text;
+  else { $('homeError').textContent = text; toast(text); }
+}
 $('nickForm').onsubmit = (e) => {
   e.preventDefault();
   const nick = $('nick').value.trim();
   if (!nick) { $('nickError').textContent = 'Escreva um apelido pra entrar.'; $('nick').focus(); return; }
   store.set('yce-nick', nick);
   if (pending.rename) { if (nick !== me.nick) send({ t: 'nick', nick }); $('nickDialog').close(); return; }
-  $('nickGo').disabled = true;
-  $('nickError').textContent = '';
-  session = { ...pending, nick, pass: pending.create ? pending.pass : $('joinPass').value.trim() };
-  connect();
+  enter(nick, pending.create ? pending.pass : $('joinPass').value.trim());
 };
-if (location.pathname.startsWith('/sala/')) { $('code').value = location.pathname.split('/')[2]; openRoom($('code').value); }
 
 /* ================= conexão com o servidor ================= */
 let ws, session, me = null, iceServers = [], retry = 0;
@@ -104,7 +117,7 @@ function connect() {
   sock.onmessage = (e) => { if (ws === sock) onMessage(JSON.parse(e.data)); };
   sock.onclose = () => {
     if (ws !== sock) return;
-    if (!me) { $('nickGo').disabled = false; if (!$('nickError').textContent) $('nickError').textContent = 'Não deu pra conectar. Tente de novo.'; return; }
+    if (!me) { enterFailed('Não deu pra conectar. Tente de novo.'); return; }
     toast('A conexão caiu. Reconectando…');
     setTimeout(() => { if (ws === sock) connect(); }, Math.min(8000, 1000 * 2 ** retry++));
   };
@@ -117,8 +130,7 @@ function onMessage(m) {
     case 'error':
       drop();
       if (me) { leaveRoom(); $('homeError').textContent = ERRORS[m.code] || 'Não deu pra voltar pra sala.'; } else {
-        $('nickError').textContent = ERRORS[m.code] || 'Não deu pra entrar.';
-        $('nickGo').disabled = false;
+        enterFailed(ERRORS[m.code] || 'Não deu pra entrar.');
         if (m.code === 'pass') { $('joinPass').focus(); $('joinPass').select(); }
       }
       break;
@@ -460,7 +472,7 @@ function draw() {
   }
   for (const p of peers.values()) {
     const s = (p.media.mic && p.in?.mic) || null;
-    if (p.audio.srcObject !== s) { p.audio.srcObject = s; if (s) p.audio.play().catch(() => {}); }
+    if (p.audio.srcObject !== s) { p.audio.srcObject = s; if (s) p.audio.play().catch((err) => { if (err.name === 'NotAllowedError') toast('Clique na página pra liberar o som'); }); }
     meter(p.id, p.media.mic ? s : null);
   }
   meter(me.id, local.micOn ? local.mic : null);
@@ -669,3 +681,6 @@ setInterval(flush, 50);
 
 // Hospedagem grátis dorme sem tráfego: enquanto você está na sala, avisa que ela está em uso.
 setInterval(() => { if (me) send({ t: 'ping' }); }, 4 * 60 * 1000);
+
+// Abriu pelo link do convite.
+if (location.pathname.startsWith('/sala/')) { $('code').value = location.pathname.split('/')[2]; openRoom($('code').value); }
