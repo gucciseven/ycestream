@@ -40,7 +40,11 @@ const server = http.createServer((req, res) => {
   let url;
   try { url = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400).end(); return; }
 
-  if (url === '/api/online') return json(res, { online: onlineCount() });
+  if (url === '/api/online') {
+    const v = (req.url.match(/[?&]v=([a-f0-9]{16})$/) || [])[1];
+    if (v && (visitors.has(v) || visitors.size < 5000)) visitors.set(v, Date.now());
+    return json(res, { online: onlineCount() });
+  }
   const api = url.match(/^\/api\/sala\/([A-Z0-9]{6})$/);
   if (api) {
     const room = rooms.get(api[1]);
@@ -61,7 +65,13 @@ const server = http.createServer((req, res) => {
 
 /* ---------- salas ---------- */
 const rooms = new Map();
-const onlineCount = () => [...rooms.values()].reduce((n, r) => n + r.peers.size, 0);
+// Conta gente de verdade: quem está nas salas e quem está com a página inicial aberta.
+const visitors = new Map();
+function onlineCount() {
+  const old = Date.now() - 70000;
+  for (const [id, seen] of visitors) if (seen < old) visitors.delete(id);
+  return visitors.size + [...rooms.values()].reduce((n, r) => n + r.peers.size, 0);
+}
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newCode() {
@@ -129,6 +139,7 @@ function join(ws, m) {
     peers: [...room.peers.values()].map(publicPeer), chat: room.chat, strokes: [...room.strokes.values()],
   });
   room.peers.set(peer.id, peer);
+  visitors.delete(m.visit);
   broadcast(room, { t: 'peer-joined', peer: publicPeer(peer) }, peer);
 }
 

@@ -27,10 +27,11 @@ async function copy(text, done) {
 /* ================= entrada ================= */
 let pending = null; // { create, pass } ou { room, locked }
 
+const visitId = Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');
 async function refreshOnline() {
   if ($('home').hidden) return;
   try {
-    const { online } = await (await fetch('/api/online')).json();
+    const { online } = await (await fetch('/api/online?v=' + visitId)).json();
     $('online').textContent = online;
     $('onlineText').textContent = online === 1 ? 'pessoa online agora' : 'pessoas online agora';
   } catch { /* tenta de novo depois */ }
@@ -99,7 +100,7 @@ const ERRORS = {
 function connect() {
   const sock = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws');
   ws = sock;
-  sock.onopen = () => send({ t: 'join', ...session });
+  sock.onopen = () => send({ t: 'join', ...session, visit: visitId });
   sock.onmessage = (e) => { if (ws === sock) onMessage(JSON.parse(e.data)); };
   sock.onclose = () => {
     if (ws !== sock) return;

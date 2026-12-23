@@ -23,13 +23,13 @@ button { cursor: pointer; }
 .greenbtn .i { width: 17px; height: 17px; }
 .greenbtn:hover { background: #17432f; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 474px); gap: 52px; align-items: center; margin-top: 42px; }
-h1 { font-size: clamp(31px, 3.6vw, 41px); line-height: 1.12; letter-spacing: -.01em; text-wrap: balance; }
+h1 { font-size: clamp(31px, 3.6vw, 41px); line-height: 1.12; letter-spacing: -.01em; }
 h1 span { color: var(--lilac); }
 .pitch > p { color: var(--mute); margin-top: 16px; }
 .pitch > p b { color: #cfd7e6; }
 .pitch .online { display: inline-flex; align-items: center; gap: 9px; margin-top: 22px; padding: 7px 16px; border: 1px solid #22694b; border-radius: 99px; background: #0f2a25; color: #d5e9de; font-size: 15px; }
 .pitch .online b { color: #b9ffd8; font-size: 17px; }
-.online i { width: 8px; height: 8px; border-radius: 50%; background: #35c27d; }
+.online i { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px #22c55e33; }
 .chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .chips li { display: flex; align-items: center; gap: 7px; padding: 5px 13px; border: 1px solid var(--line); border-radius: 99px; background: #151d2ecc; font-size: 13.5px; color: #d8dfec; }
 .chips .i { width: 15px; height: 15px; color: var(--lilac); }
