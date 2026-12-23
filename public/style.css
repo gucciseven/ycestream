@@ -240,3 +240,9 @@ dialog label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 
 .tip { background: #071a24; border-color: #1b4a61; color: #cfeefe; }
 .ctl[aria-pressed=true]:not(.main) { background: #fff; }
 .ctl[aria-pressed=true]:not(.main):hover { background: #dbe3ea; }
+.selfnote { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 4px; padding: 12px 16px 60px; text-align: center; color: var(--mute); font-size: 14.5px; }
+.selfnote b { color: #fff; font-size: 18px; }
+.selfnote .i { width: 44px; height: 44px; stroke-width: 1.5; color: var(--lilac); margin-bottom: 6px; }
+.strip .selfnote { padding: 0 0 22px; }
+.strip .selfnote b, .strip .selfnote span { display: none; }
+.strip .selfnote .i { width: 28px; height: 28px; margin: 0; }

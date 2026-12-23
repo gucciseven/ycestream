@@ -254,10 +254,21 @@ async function call(p, iceRestart = false) {
   await p.pc.setLocalDescription(await p.pc.createOffer({ iceRestart }));
   sendDesc(p);
 }
-// Pede som estéreo e com mais qualidade (filme e música ficam bem melhores).
+// Pede som estéreo e com mais qualidade, e vídeo que já começa nítido em vez de ir melhorando aos poucos.
+function betterSdp(sdp) {
+  return sdp.replace(/useinbandfec=1/g, 'useinbandfec=1;stereo=1;maxaveragebitrate=128000')
+    .split(/(?=^m=)/m).map((part) => {
+      if (!part.startsWith('m=video')) return part;
+      for (const [line, pt] of part.matchAll(/^a=rtpmap:(\d+) (?:VP8|VP9|H264|AV1)\/90000\r?\n/gm)) {
+        const fmtp = new RegExp(`^a=fmtp:${pt} [^\\r\\n]*`, 'm');
+        part = fmtp.test(part) ? part.replace(fmtp, '$&;x-google-start-bitrate=2500') : part.replace(line, `${line}a=fmtp:${pt} x-google-start-bitrate=2500\r\n`);
+      }
+      return part;
+    }).join('');
+}
 function sendDesc(p) {
   const { type, sdp } = p.pc.localDescription;
-  send({ t: 'signal', to: p.id, data: { description: { type, sdp: sdp.replace(/useinbandfec=1/g, 'useinbandfec=1;stereo=1;maxaveragebitrate=128000') } } });
+  send({ t: 'signal', to: p.id, data: { description: { type, sdp: betterSdp(sdp) } } });
 }
 async function onSignal(p, { description, candidate, restart }) {
   const { pc } = p;
@@ -278,16 +289,28 @@ async function onSignal(p, { description, candidate, restart }) {
     if (pc.remoteDescription) await pc.addIceCandidate(candidate); else p.early.push(candidate);
   } else if (restart && p.caller) await call(p, true);
 }
+// Tela mais nítida (texto, jogo parado) ou mais fluida (movimento rápido). Fica salvo.
+let sharp = store.get('yce-tela') !== 'fluida';
+function setSharp(on) {
+  sharp = on;
+  store.set('yce-tela', on ? 'nitida' : 'fluida');
+  $('mSharp').querySelector('span').textContent = on ? 'Tela: mais nítida' : 'Tela: mais fluida';
+  const v = local.screen?.getVideoTracks()[0];
+  if (v) v.contentHint = on ? 'detail' : 'motion';
+  tune();
+}
 // Divide a banda de envio entre quem está assistindo (canal 1 é a câmera, 2 é a tela).
 function tune() {
   const n = Math.max(1, peers.size);
-  const rates = [[1, Math.min(9e5, Math.max(2e5, 3e6 / n))], [2, Math.min(5e6, Math.max(9e5, 16e6 / n))]];
+  const rates = [[1, Math.min(9e5, Math.max(2e5, 3e6 / n))], [2, Math.min(8e6, Math.max(1.5e6, 20e6 / n))]];
   for (const p of peers.values()) for (const [slot, value] of rates) {
     const s = p.slots[slot]?.sender;
     const params = s?.getParameters();
     const rate = Math.round(value);
-    if (!params?.encodings?.length || params.encodings[0].maxBitrate === rate) continue;
+    const prefer = slot === 2 && sharp ? 'maintain-resolution' : 'balanced';
+    if (!params?.encodings?.length || (params.encodings[0].maxBitrate === rate && params.degradationPreference === prefer)) continue;
     params.encodings[0].maxBitrate = rate;
+    params.degradationPreference = prefer;
     s.setParameters(params).catch(() => {});
   }
 }
@@ -340,12 +363,12 @@ $('bScreen').onclick = once(async () => {
   try {
     s = await navigator.mediaDevices.getDisplayMedia({
       video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 60 } },
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include',
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: 'include', selfBrowserSurface: 'exclude', surfaceSwitching: 'include',
     });
   } catch (err) { if (err.name !== 'NotAllowedError') toast('Não deu pra compartilhar a tela. Tente de novo.'); return; }
   if (!me) return s.getTracks().forEach((t) => t.stop());
   const v = s.getVideoTracks()[0];
-  v.contentHint = 'motion';
+  v.contentHint = sharp ? 'detail' : 'motion';
   v.onended = () => unpublish('screen');
   if (!s.getAudioTracks().length) toast('Compartilhando sem som. Pra ir com som, marque a opção de áudio ao escolher a tela.');
   publish('screen', s);
@@ -424,8 +447,10 @@ function makeTile(d) {
     else video.webkitEnterFullscreen?.();
   };
   acts.append(zoom, full);
-  root.append(video, avatar, name, acts);
-  return { root, video, avatar, label, mic, zoom, full };
+  const mirror = el('div', 'selfnote');
+  mirror.append(icon('screen'), el('b', '', 'Sua tela está ao vivo'), el('span', '', 'A galera está vendo. Aqui ela fica escondida pra não virar espelho.'));
+  root.append(video, avatar, mirror, name, acts);
+  return { root, video, avatar, mirror, label, mic, zoom, full };
 }
 // Junta vários pedidos de redesenho em um só por quadro.
 let drawing = false;
@@ -457,7 +482,10 @@ function draw() {
     const home = !focus || focus === d.key ? $('stage') : $('strip');
     const moved = t.root.parentNode !== home;
     if (moved) home.append(t.root);
-    const src = d.stream || null;
+    // Mostrar a própria tela inteira dentro dela mesma vira um túnel sem fim.
+    const tunnel = d.self && d.kind === 'screen' && d.stream?.getVideoTracks()[0]?.getSettings().displaySurface === 'monitor';
+    const src = tunnel ? null : d.stream || null;
+    t.mirror.hidden = !tunnel;
     if (t.video.srcObject !== src) t.video.srcObject = src;
     if (src && t.video.paused) t.video.play().catch((err) => { if (err.name === 'NotAllowedError') toast('Clique na página pra liberar o som'); });
     t.video.hidden = !src;
@@ -466,7 +494,7 @@ function draw() {
     t.root.classList.toggle('mirror', d.self && d.kind === 'cam');
     t.mic.hidden = d.kind === 'screen' || d.mic;
     const who = d.self ? `${d.nick} (você)` : d.nick;
-    t.label.textContent = (d.kind === 'screen' ? `Tela de ${who}` : who) + (d.failed ? ', sem conexão direta' : d.kind === 'screen' && !src ? ', conectando…' : '');
+    t.label.textContent = (d.kind === 'screen' ? `Tela de ${who}` : who) + (d.failed ? ', sem conexão direta' : d.kind === 'screen' && !d.stream ? ', conectando…' : '');
     t.zoom.title = focus === d.key ? 'Ver todos lado a lado' : 'Ver grande';
     t.zoom.setAttribute('aria-label', t.zoom.title);
   }
@@ -579,6 +607,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleMenu
 $('meBtn').onclick = $('mNick').onclick = () => { askNick({ rename: true }); $('nick').value = me.nick; $('nick').select(); };
 $('mChat').onclick = () => showChat($('side').hidden);
 $('mFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
+$('mSharp').onclick = () => { setSharp(!sharp); toast(sharp ? 'Sua tela vai mais nítida, boa pra texto e detalhes' : 'Sua tela vai mais fluida, boa pra jogo e filme'); };
+setSharp(sharp);
 $('mExit').onclick = leaveRoom;
 $('soundHelp').onclick = () => $('soundDialog').showModal();
 
