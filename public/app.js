@@ -266,14 +266,15 @@ async function onSignal(p, { description, candidate, restart }) {
     if (pc.remoteDescription) await pc.addIceCandidate(candidate); else p.early.push(candidate);
   } else if (restart && p.caller) await call(p, true);
 }
-// Divide a banda de envio entre quem está assistindo.
+// Divide a banda de envio entre quem está assistindo (canal 1 é a câmera, 2 é a tela).
 function tune() {
-  if (!local.screen) return;
-  const rate = Math.round(Math.min(5e6, Math.max(9e5, 16e6 / Math.max(1, peers.size))));
-  for (const p of peers.values()) {
-    const s = p.slots[2]?.sender;
+  const n = Math.max(1, peers.size);
+  const rates = [[1, Math.min(9e5, Math.max(2e5, 3e6 / n))], [2, Math.min(5e6, Math.max(9e5, 16e6 / n))]];
+  for (const p of peers.values()) for (const [slot, value] of rates) {
+    const s = p.slots[slot]?.sender;
     const params = s?.getParameters();
-    if ( !params?.encodings?.length || params.encodings[0].maxBitrate === rate) continue;
+    const rate = Math.round(value);
+    if (!params?.encodings?.length || params.encodings[0].maxBitrate === rate) continue;
     params.encodings[0].maxBitrate = rate;
     s.setParameters(params).catch(() => {});
   }
@@ -315,7 +316,7 @@ $('bMic').onclick = once(async () => {
 $('bCam').onclick = once(async () => {
   if (local.cam) return unpublish('cam');
   let s;
-  try { s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } } }); } catch (err) { return denied('a câmera', err); }
+  try { s = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, resizeMode: { ideal: 'none' } } }); } catch (err) { return denied('a câmera', err); }
   if (!me) return s.getTracks().forEach((t) => t.stop());
   s.getVideoTracks()[0].onended = () => unpublish('cam');
   publish('cam', s);

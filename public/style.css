@@ -145,7 +145,7 @@ dialog label { display: block; margin: 16px 0 6px; font-weight: 600; font-size: 
 .strip .tile { width: 170px; height: 98px; flex: none; }
 .tile { position: relative; overflow: hidden; border-radius: 10px; background: #0e0f10; border: 2px solid transparent; min-width: 0; min-height: 0; }
 .tile.talk { border-color: #62c9f9; }
-.tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile video { width: 100%; height: 100%; object-fit: contain; display: block; }
 .tile.screen { background: #000; }
 .tile.screen video { object-fit: contain; }
 .tile.mirror video { transform: scaleX(-1); }
